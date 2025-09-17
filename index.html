@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>部室鍵管理</title>
+<style>
+  body { font-family: sans-serif; text-align: center; padding: 50px; }
+  input, button { font-size: 18px; margin: 10px; padding: 8px 12px; }
+  #status { font-size: 24px; margin-bottom: 20px; }
+  #log { margin-top: 20px; text-align: left; display: inline-block; max-height: 300px; overflow-y: auto; }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <h1>ログイン</h1>
+  <input type="text" id="loginId" placeholder="ID"><br>
+  <input type="password" id="loginPass" placeholder="パスワード"><br>
+  <button onclick="login()">ログイン</button>
+  <p id="loginMsg" style="color:red;"></p>
+</div>
+
+<div id="mainScreen" style="display:none;">
+  <h1>部室鍵管理サイト</h1>
+  <input type="text" id="userName" placeholder="名前を入力"><br>
+  <div id="status">鍵の状態: <span id="keyState">閉まってる</span></div>
+  <button onclick="toggleKey('開ける')">開ける</button>
+  <button onclick="toggleKey('閉める')">閉める</button>
+  <button onclick="toggleKey('鍵持ち帰り')">鍵持ち帰り</button>
+  <button onclick="toggleKey('鍵返却')">鍵返却</button>
+  <button onclick="downloadExcel()">Excelに出力</button>
+
+  <div id="log">
+    <h2>ログ</h2>
+    <ul id="logList"></ul>
+  </div>
+</div>
+
+<script>
+const correctId = "folksong";
+const correctPass = "1623";
+let keyState = "閉まってる";
+let logData = [];
+
+function login() {
+  const id = document.getElementById("loginId").value;
+  const pass = document.getElementById("loginPass").value;
+  const msg = document.getElementById("loginMsg");
+  
+  if(id === correctId && pass === correctPass) {
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("mainScreen").style.display = "block";
+  } else {
+    msg.textContent = "IDかパスワードが違うよ！";
+  }
+}
+
+function toggleKey(action) {
+  const name = document.getElementById("userName").value.trim();
+  if(!name) {
+    alert("まず名前を入力してね！");
+    return;
+  }
+
+  // 鍵の状態を更新（「開ける」「閉める」だけ反映、持ち帰り・返却は状態は変えない）
+  if(action === "開ける") keyState = "開いてる";
+  if(action === "閉める") keyState = "閉まってる";
+  document.getElementById("keyState").textContent = keyState;
+
+  const now = new Date().toLocaleString();
+  const logText = `${now} - ${name} が鍵を${action}`;
+
+  // 画面ログ
+  const li = document.createElement("li");
+  li.textContent = logText;
+  document.getElementById("logList").appendChild(li);
+
+  // CSV用ログ
+  logData.push({日時: now, 名前: name, 操作: action});
+}
+
+function downloadExcel() {
+  if(logData.length === 0) {
+    alert("ログがまだないよ！");
+    return;
+  }
+
+  let csvContent = "日時,名前,操作\n";
+  logData.forEach(row => {
+    csvContent += `${row.日時},${row.名前},${row.操作}\n`;
+  });
+
+  // UTF-8 BOM付きで文字化け防止
+  const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+  const blob = new Blob([bom, csvContent], { type: 'text/csv;charset=utf-8;' });
+
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "部室鍵ログ.csv";
+  link.click();
+}
+</script>
+
+</body>
+</html>
